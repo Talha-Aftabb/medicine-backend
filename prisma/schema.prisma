@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum PaymentStatus {
+  WAITING_PAYMENT
+  PAID
+}
+
+enum OrderStatus {
+  WAITING_PAYMENT
+  SENDING
+  COMPLETE
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  REPLIED
+  CLOSED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  password     String
+  lastSignInIp String?
+  role         Role     @default(CUSTOMER)
+  reviews      Review[]
+  deleted      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  description String?
+  medicines   Medicine[]
+  deleted     Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Medicine {
+  id              String      @id @default(uuid())
+  name            String
+  description     String?
+  Image           File?       @relation(name: "medicineImage")
+  price           Float
+  discount        Float?      @default(0)
+  discountedPrice Float?
+  categoryId      String
+  category        Category    @relation(fields: [categoryId], references: [id])
+  reviews         Review[]
+  orderItems      OrderItem[]
+  deleted         Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  rating     Int
+  comment    String
+  userId     String
+  medicineId String
+  ipAddress  String?
+  user       User     @relation(fields: [userId], references: [id])
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+  deleted    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Order {
+  id              String          @id @default(uuid())
+  orderNumber     String          @unique
+  email           String
+  customerName    String
+  address         String
+  phone           String
+  totalAmount     Float
+  paymentStatus   PaymentStatus   @default(WAITING_PAYMENT)
+  orderStatus     OrderStatus     @default(WAITING_PAYMENT)
+  ipAddress       String?
+  userAgent       String?
+  trackingNumber  String?
+  shippingCarrier String?         @default("PostNL")
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  orderItems      OrderItem[]
+  postnlShipment  PostNLShipment?
+  deleted         Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  medicineId String
+  quantity   Int
+  price      Float
+  subtotal   Float
+  order      Order    @relation(fields: [orderId], references: [id])
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+  deleted    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Analytics {
+  id           String   @id @default(uuid())
+  month        Int
+  year         Int
+  totalSales   Float    @default(0)
+  totalOrders  Int      @default(0)
+  newCustomers Int      @default(0)
+  deleted      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PostNLShipment {
+  id                String    @id @default(uuid())
+  orderId           String    @unique
+  trackingNumber    String
+  status            String    @default("Created")
+  labelUrl          String?
+  estimatedDelivery DateTime?
+  order             Order     @relation(fields: [orderId], references: [id])
+  deleted           Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model IpLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  eventType   String
+  eventRefId  String?
+  ipAddress   String
+  userAgent   String?
+  provider    String?
+  isVpn       Boolean?
+  isProxy     Boolean?
+  isTor       Boolean?
+  riskScore   Int?
+  rawResponse Json?
+  deleted     Boolean  @default(false)
+  checkedAt   DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model File {
+  id         Int       @id @default(autoincrement())
+  url        String
+  mimeType   String
+  Medicine   Medicine? @relation(name: "medicineImage", fields: [medicineId], references: [id])
+  medicineId String?   @unique
+  deleted    Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
